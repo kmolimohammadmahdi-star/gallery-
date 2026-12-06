@@ -1,557 +1,527 @@
 /* =====================================================================
-   اسکریپت اصلی سایت — جاوااسکریپت خالص، بدون هیچ کتابخانه خارجی
-   ---------------------------------------------------------------------
-   بخش‌ها:
-   ۱) ابزارهای کمکی و انیمیشن اسکرول
-   ۲) اینستاگرام و متن پیام سفارش
-   ۳) مودال سفارش (کپی پیام + رفتن به دایرکت)
-   ۴) هدر، منوی موبایل و فوتر
-   ۵) اسلایدر هدر (چرخش خودکار دقیقاً هر ۴ ثانیه)
-   ۶) رندر کارت‌های «سبک‌های نقاشی»
-   ۷) رندر صفحه اختصاصی هر سبک (style.html?slug=...)
+   منطق تعاملی گالری — بدون هیچ کتابخانه‌ای
+   منو، اسلایدر ۴ ثانیه‌ای، ساخت کارت سبک‌ها از config،
+   سیستم سفارش اینستاگرام (کپی متن آماده + رفتن به دایرکت)،
+   انیمیشن‌های اسکرول و صفحهٔ اختصاصی هر سبک.
    ===================================================================== */
 (function () {
   "use strict";
 
-  /* ---------- ۱) ابزارهای کمکی ---------- */
-  var $ = function (sel, ctx) { return (ctx || document).querySelector(sel); };
-  var $$ = function (sel, ctx) {
-    return Array.prototype.slice.call((ctx || document).querySelectorAll(sel));
-  };
-  var faNum = function (n) { return Number(n).toLocaleString("fa-IR"); };
-  var esc = function (s) {
+  var CFG = window.SITE_CONFIG || {};
+
+  function $(s, r) { return (r || document).querySelector(s); }
+  function $$(s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
+
+  function faNum(n) {
+    var map = { "0": "۰", "1": "۱", "2": "۲", "3": "۳", "4": "۴", "5": "۵", "6": "۶", "7": "۷", "8": "۸", "9": "۹" };
+    return String(n).replace(/[0-9]/g, function (d) { return map[d]; });
+  }
+  function esc(s) {
     return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
       return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
     });
-  };
-
-  /* ---------- داده‌ها ---------- */
-  var SITE = window.SITE || {};
-  var styles = Array.isArray(SITE.styles) ? SITE.styles : [];
-  var heroSlidesData = Array.isArray(SITE.heroSlides) ? SITE.heroSlides : [];
-  var HERO_INTERVAL = 4000; /* دقیقاً ۴ ثانیه — طبق مشخصات پروژه */
-
-  var PH = {
-    artistName: "نام هنرمند",
-    styleTitle: "نام سبک",
-    emptyCardCount: 6
-  };
-
-  var page = document.body.getAttribute("data-page") || "";
-
-  /* ---------- انیمیشن ظاهر شدن هنگام اسکرول ---------- */
-  var io = null;
-  if ("IntersectionObserver" in window) {
-    io = new IntersectionObserver(function (entries) {
-      entries.forEach(function (en) {
-        if (en.isIntersecting) {
-          en.target.classList.add("is-visible");
-          io.unobserve(en.target);
-        }
-      });
-    }, { threshold: 0.12, rootMargin: "0px 0px -36px 0px" });
   }
-  function watchReveal(root) {
-    $$("[data-reveal]", root || document).forEach(function (el) {
-      if (el.classList.contains("is-visible")) return;
-      if (io) io.observe(el);
-      else el.classList.add("is-visible");
-    });
+  function findStyle(slug) {
+    var list = CFG.styles || [];
+    for (var i = 0; i < list.length; i++) {
+      if (list[i].slug === slug) return list[i];
+    }
+    return null;
   }
 
-  /* ---------- توست (پیام کوتاه) ---------- */
-  var toastEl = $("#toast");
-  var toastTimer = null;
-  function toast(msg) {
-    if (!toastEl) return;
-    toastEl.textContent = msg;
-    toastEl.classList.add("is-show");
-    clearTimeout(toastTimer);
-    toastTimer = setTimeout(function () {
-      toastEl.classList.remove("is-show");
-    }, 2800);
+  /* ----------------------------------------------------------------
+     SVG جای‌نگه‌دار هنری (ماه، چرخان و ستاره) برای قاب‌های خالی
+     ---------------------------------------------------------------- */
+  var phId = 0;
+  function phArt() {
+    phId++;
+    var g = "phg" + phId;
+    return '<svg class="ph-art" viewBox="0 0 150 96" aria-hidden="true">' +
+      '<defs><linearGradient id="' + g + '" x1="0" y1="0" x2="1" y2="1">' +
+      '<stop offset="0" stop-color="#f2da92"/><stop offset="1" stop-color="#b9923c"/>' +
+      '</linearGradient></defs>' +
+      '<g fill="none" stroke="url(#' + g + ')" stroke-width="2" stroke-linecap="round">' +
+      '<path d="M88 58c10-5 23-3 31 6" opacity=".65"/>' +
+      '<path d="M92 46c8-9 20-12 32-8" opacity=".85"/>' +
+      '<path d="M28 68c8-2 15 2 19 9" opacity=".55"/>' +
+      '<path d="M58 24c11-6 25-6 35 2" opacity=".8"/>' +
+      '</g>' +
+      '<circle cx="44" cy="38" r="11" fill="url(#' + g + ')" opacity=".92"/>' +
+      '<path d="M118 12l1.6 4.6 4.6 1.6-4.6 1.6-1.6 4.6-1.6-4.6-4.6-1.6 4.6-1.6z" fill="url(#' + g + ')"/>' +
+      '<g fill="#e9d8a6"><circle cx="128" cy="52" r="1.8"/><circle cx="100" cy="18" r="1.6"/><circle cx="20" cy="52" r="1.7"/><circle cx="64" cy="76" r="1.4"/></g>' +
+      '</svg>';
   }
 
-  /* ---------- ۲) اینستاگرام و پیام سفارش ---------- */
-  function instagramId() {
-    return String(SITE.instagramId || "").trim().replace(/^@+/, "");
+  /* ----------------------------------------------------------------
+     پیام‌ها و سیستم سفارش اینستاگرام
+     ---------------------------------------------------------------- */
+  function orderMessage(styleName) {
+    if (styleName) {
+      return "سلام، من سبک «" + styleName + "» را برای سفارش انتخاب کردم. می‌خواهم عکس چهره خودم را با این سبک نقاشی کنید.";
+    }
+    return "سلام، می‌خواهم برای سفارش یک نقاشی اختصاصی از عکس چهره‌ام با شما صحبت کنم.";
   }
-  /* لینک رسمی دایرکت متا — چت با هنرمند را باز می‌کند */
+
   function dmUrl() {
-    var id = instagramId();
+    var id = (CFG.instagramId || "").replace(/^@/, "").trim();
     return id ? "https://ig.me/m/" + encodeURIComponent(id) : "";
   }
-  function profileUrl() {
-    var id = instagramId();
-    return id ? "https://instagram.com/" + encodeURIComponent(id) : "";
-  }
-  /* ساخت پیام سفارش؛ اگر سبکی انتخاب نشده باشد، عبارت نمونه همان‌جا می‌ماند */
-  function buildOrderMessage(styleName) {
-    var tpl = String(SITE.orderMessage ||
-      "سلام، من سبک {style} را برای سفارش انتخاب کردم. می‌خواهم عکس چهره خودم را با این سبک نقاشی کنید.");
-    var name = (styleName || "").trim();
-    return tpl.replace("{style}", name || "[نام سبک انتخاب‌شده]");
-  }
 
-  /* ---------- ۳) مودال سفارش ---------- */
-  var modal = $("#orderModal");
-  var lastFocus = null;
-
-  function openOrder(styleName) {
-    if (!modal) return;
-    var name = (styleName || "").trim();
-    var styleField = $("#orderStyleName");
-    if (styleField) styleField.textContent = name || "—";
-    var msgField = $("#orderMessageText");
-    if (msgField) msgField.textContent = buildOrderMessage(name);
-
-    var go = $("#orderGo");
-    var url = dmUrl();
-    if (go) {
-      if (url) {
-        go.setAttribute("href", url);
-        go.removeAttribute("aria-disabled");
-        go.classList.remove("is-disabled");
-      } else {
-        go.removeAttribute("href");
-        go.setAttribute("aria-disabled", "true");
-        go.classList.add("is-disabled");
-      }
+  function copyText(text) {
+    if (navigator.clipboard && window.isSecureContext) {
+      return navigator.clipboard.writeText(text);
     }
-    lastFocus = document.activeElement;
-    if (typeof modal.showModal === "function") modal.showModal();
-    else modal.setAttribute("open", "");
-  }
-
-  function closeOrder() {
-    if (!modal) return;
-    if (typeof modal.close === "function") modal.close();
-    else modal.removeAttribute("open");
-    if (lastFocus && typeof lastFocus.focus === "function") lastFocus.focus();
-  }
-
-  function copyText(text, btn) {
-    function legacy(t) {
+    return new Promise(function (resolve, reject) {
       var ta = document.createElement("textarea");
-      ta.value = t;
-      ta.setAttribute("readonly", "");
+      ta.value = text;
       ta.style.position = "fixed";
       ta.style.opacity = "0";
       document.body.appendChild(ta);
       ta.select();
-      var ok = false;
-      try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
+      try {
+        if (document.execCommand("copy")) resolve();
+        else reject(new Error("copy failed"));
+      } catch (e) { reject(e); }
       document.body.removeChild(ta);
-      return ok;
-    }
-    function done(ok) {
-      if (ok) {
-        toast("متن پیام سفارش کپی شد.");
-        if (btn) {
-          var t = btn.textContent;
-          btn.textContent = "کپی شد";
-          setTimeout(function () { btn.textContent = t; }, 1600);
-        }
-      } else {
-        toast("کپی خودکار ممکن نشد — متن را دستی انتخاب و کپی کنید.");
-      }
-    }
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(text).then(
-        function () { done(true); },
-        function () { done(legacy(text)); }
-      );
+    });
+  }
+
+  var toastEl, toastTimer;
+  function toast(msg, ms) {
+    toastEl = toastEl || $("#toast");
+    if (!toastEl) return;
+    toastEl.textContent = msg;
+    toastEl.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { toastEl.classList.remove("show"); }, ms || 4200);
+  }
+
+  var modal, modalMsg, modalDm, modalCopy;
+  function openModal(msg, url) {
+    modal = modal || $("#orderModal");
+    if (!modal) return;
+    modalMsg = modalMsg || $("#orderMessage");
+    modalDm = modalDm || $("#openDm");
+    modalCopy = modalCopy || $("#copyOrder");
+    modalMsg.value = msg;
+    if (url) {
+      modalDm.href = url;
+      modalDm.style.display = "";
     } else {
-      done(legacy(text));
+      modalDm.style.display = "none";
     }
+    modal.hidden = false;
+    document.body.classList.add("modal-open");
+  }
+  function closeModal() {
+    if (!modal || modal.hidden) return;
+    modal.hidden = true;
+    document.body.classList.remove("modal-open");
   }
 
-  if (modal) {
-    var closeBtn = $("#orderClose");
-    if (closeBtn) closeBtn.addEventListener("click", closeOrder);
-    /* کلیک روی پس‌زمینه تیره، مودال را می‌بندد */
-    modal.addEventListener("click", function (e) {
-      if (e.target === modal) closeOrder();
+  function orderFlow(styleName) {
+    var url = dmUrl();
+    var msg = orderMessage(styleName);
+    if (!url) {
+      toast("اینستاگرام هنرمند به‌زودی فعال می‌شود؛ متن سفارش شما از همین حالا آماده است.");
+      openModal(msg, "");
+      return;
+    }
+    copyText(msg).then(function () {
+      toast("متن سفارش کپی شد؛ در پنجرهٔ دایرکت بفرستید و عکس چهره‌تان را پیوست کنید.");
+      window.open(url, "_blank", "noopener");
+    }).catch(function () {
+      openModal(msg, url);
+      toast("متن سفارش آماده است؛ آن را کپی کنید و در دایرکت اینستاگرام بفرستید.");
     });
-    modal.addEventListener("cancel", function (e) {
+  }
+
+  /* ----------------------------------------------------------------
+     رویدادهای سراسری (دکمه‌های سفارش، اینستاگرام، مودال)
+     ---------------------------------------------------------------- */
+  document.addEventListener("click", function (e) {
+    var t = e.target.closest("[data-order-style]");
+    if (t) {
       e.preventDefault();
-      closeOrder();
-    });
-    var copyBtn = $("#orderCopy");
-    if (copyBtn) {
-      copyBtn.addEventListener("click", function () {
-        var text = ($("#orderMessageText") || {}).textContent || "";
-        copyText(text, this);
+      var st = findStyle(t.getAttribute("data-order-style"));
+      orderFlow(st && (st.name || "").trim() ? st.name.trim() : "");
+      return;
+    }
+    var g = e.target.closest("[data-order-generic]");
+    if (g) {
+      e.preventDefault();
+      orderFlow("");
+      return;
+    }
+    var ig = e.target.closest("[data-ig-link]");
+    if (ig) {
+      var u = dmUrl();
+      if (!u) {
+        e.preventDefault();
+        toast("شناسهٔ اینستاگرام هنوز در فایل js/config.js تنظیم نشده است.");
+      } else if (ig.getAttribute("href") !== u) {
+        ig.setAttribute("href", u);
+        ig.setAttribute("target", "_blank");
+        ig.setAttribute("rel", "noopener");
+      }
+      return;
+    }
+    var c = e.target.closest("[data-close-modal]");
+    if (c) { closeModal(); return; }
+    if (e.target.closest("#copyOrder") && modalMsg) {
+      copyText(modalMsg.value).then(function () {
+        toast("متن کپی شد؛ حالا در دایرکت اینستاگرام بفرستید.");
+      }).catch(function () {
+        modalMsg.focus();
+        modalMsg.select();
       });
     }
-    var goBtn = $("#orderGo");
-    if (goBtn) {
-      goBtn.addEventListener("click", function (e) {
-        if (goBtn.getAttribute("aria-disabled") === "true") {
-          e.preventDefault();
-          toast("اینستاگرام هنرمند هنوز متصل نشده است — شناسه را در فایل js/data.js وارد کنید.");
-        }
-      });
-    }
-  }
-
-  /* دکمه‌های «سفارش این سبک» (در صفحه هر سبک) */
-  $$("[data-order]").forEach(function (btn) {
-    btn.addEventListener("click", function () {
-      openOrder(btn.getAttribute("data-style-name") || "");
-    });
   });
 
-  /* ---------- ۴) هدر، منوی موبایل و فوتر ---------- */
-  var header = $("#siteHeader");
-  if (header) {
-    var onScroll = function () {
-      header.classList.toggle("is-scrolled", window.scrollY > 10);
-    };
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape") closeModal();
+  });
+
+  /* ----------------------------------------------------------------
+     جای‌گذاری اطلاعات هنرمند از config
+     ---------------------------------------------------------------- */
+  function fillArtistInfo() {
+    var name = (CFG.artistName || "").trim();
+    $$("[data-artist-name]").forEach(function (el) {
+      el.textContent = name || el.getAttribute("data-ph") || "نام هنرمند";
+      el.classList.toggle("is-ph", !name);
+    });
+    var tag = (CFG.tagline || "").trim();
+    $$("[data-artist-tagline]").forEach(function (el) {
+      el.textContent = tag || el.getAttribute("data-ph") || "گالری نقاشی اختصاصی";
+      el.classList.toggle("is-ph", !tag);
+    });
+    $$("[data-email]").forEach(function (el) {
+      var v = (CFG.email || "").trim();
+      el.textContent = v || "به‌زودی";
+      if (v) el.setAttribute("dir", "ltr");
+    });
+    $$("[data-phone]").forEach(function (el) {
+      var v = (CFG.phone || "").trim();
+      el.textContent = v ? faNum(v) : "به‌زودی";
+      if (v) el.setAttribute("dir", "ltr");
+    });
+    var y = $("#year");
+    if (y) y.textContent = faNum(new Date().getFullYear());
+  }
+
+  /* ----------------------------------------------------------------
+     هدر و منوی موبایل
+     ---------------------------------------------------------------- */
+  function initHeader() {
+    var header = $("#siteHeader");
+    var floatIg = $("#floatIg");
+    function onScroll() {
+      if (header) header.classList.toggle("scrolled", window.scrollY > 30);
+      if (floatIg) floatIg.classList.toggle("show", window.scrollY > 480);
+    }
     window.addEventListener("scroll", onScroll, { passive: true });
     onScroll();
-  }
 
-  var navToggle = $("#navToggle");
-  var nav = $("#siteNav");
-  function closeMenu() {
-    document.body.classList.remove("menu-open");
-    if (navToggle) navToggle.setAttribute("aria-expanded", "false");
-  }
-  if (navToggle && nav) {
-    navToggle.addEventListener("click", function () {
-      var open = document.body.classList.toggle("menu-open");
-      navToggle.setAttribute("aria-expanded", open ? "true" : "false");
+    var toggle = $("#navToggle"), nav = $("#mainNav");
+    if (!toggle || !nav) return;
+    function closeNav() {
+      document.body.classList.remove("nav-open");
+      toggle.setAttribute("aria-expanded", "false");
+    }
+    toggle.addEventListener("click", function () {
+      var open = document.body.classList.toggle("nav-open");
+      toggle.setAttribute("aria-expanded", open ? "true" : "false");
     });
-    $$("a", nav).forEach(function (a) {
-      a.addEventListener("click", closeMenu);
+    nav.addEventListener("click", function (e) {
+      if (e.target === nav || e.target.closest("a")) closeNav();
     });
     document.addEventListener("keydown", function (e) {
-      if (e.key === "Escape") closeMenu();
+      if (e.key === "Escape") closeNav();
     });
   }
 
-  /* نام هنرمند در هدر، درباره و فوتر */
-  $$('[data-bind="artistName"]').forEach(function (el) {
-    var v = String(SITE.artistName || "").trim();
-    el.textContent = v || el.getAttribute("data-placeholder") || PH.artistName;
-    el.classList.toggle("is-placeholder", !v);
-  });
-
-  var footerTag = $("#footerTag");
-  if (footerTag) {
-    footerTag.textContent = String(SITE.tagline || "").trim() || "گالری نقاشی سفارشی";
-  }
-
-  /* لینک اینستاگرام فوتر */
-  var footerInsta = $("#footerInsta");
-  if (footerInsta) {
-    var purl = profileUrl();
-    if (purl) {
-      footerInsta.setAttribute("href", purl);
-      footerInsta.setAttribute("target", "_blank");
-      footerInsta.setAttribute("rel", "noopener");
-      footerInsta.textContent = "@" + instagramId();
-    } else {
-      footerInsta.removeAttribute("href");
-      footerInsta.classList.add("is-disabled");
-      footerInsta.textContent = "اینستاگرام";
-      footerInsta.addEventListener("click", function (e) {
-        e.preventDefault();
-        toast("اینستاگرام هنرمند هنوز متصل نشده است.");
+  /* ----------------------------------------------------------------
+     هایلایت لینک فعال منو در صفحهٔ اصلی
+     ---------------------------------------------------------------- */
+  function initActiveNav() {
+    var links = $$("#mainNav a[href^='#']");
+    if (!links.length || !("IntersectionObserver" in window)) return;
+    var map = {};
+    links.forEach(function (a) {
+      var id = a.getAttribute("href").slice(1);
+      var sec = document.getElementById(id);
+      if (sec) map[id] = a;
+    });
+    var ob = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) {
+        if (!en.isIntersecting) return;
+        links.forEach(function (a) { a.classList.remove("active"); });
+        if (map[en.target.id]) map[en.target.id].classList.add("active");
       });
-    }
+    }, { rootMargin: "-40% 0px -55% 0px" });
+    Object.keys(map).forEach(function (id) { ob.observe(document.getElementById(id)); });
   }
 
-  /* ردیف ایمیل فوتر */
-  var email = String(SITE.email || "").trim();
-  var emailRow = $("#footerEmailRow");
-  if (emailRow && email) {
-    emailRow.removeAttribute("hidden");
-    var emailEl = $("#footerEmail");
-    if (emailEl) emailEl.textContent = email;
-  }
+  /* ----------------------------------------------------------------
+     اسلایدر اصلی — دقیقاً هر ۴ ثانیه
+     ---------------------------------------------------------------- */
+  function initCarousel() {
+    var root = $("#heroCarousel");
+    if (!root) return;
+    var track = $("#carouselTrack");
+    var dots = $("#carouselDots");
+    var plaque = $("#carouselPlaque");
+    if (!track || !dots) return;
 
-  /* اطلاعات تماس بخش «تماس با ما» */
-  var contactList = $("#contactList");
-  if (contactList) {
-    var rows = [];
-    if (email) {
-      rows.push('<li>ایمیل: <a href="mailto:' + esc(email) + '" dir="ltr">' + esc(email) + "</a></li>");
-    }
-    var phone = String(SITE.phone || "").trim();
-    if (phone) {
-      rows.push('<li>تلفن: <a href="tel:' + esc(phone.replace(/\s+/g, "")) + '" dir="ltr">' + esc(phone) + "</a></li>");
-    }
-    var loc = String(SITE.location || "").trim();
-    if (loc) {
-      rows.push("<li>" + esc(loc) + "</li>");
-    }
-    var id = instagramId();
-    if (id) {
-      rows.push('<li>اینستاگرام: <a href="' + esc(profileUrl()) + '" target="_blank" rel="noopener" dir="ltr">@' + esc(id) + "</a></li>");
-    }
-    contactList.innerHTML = rows.length
-      ? rows.join("")
-      : '<li class="is-placeholder">راه‌های تماس پس از تکمیل اطلاعات در فایل js/data.js، اینجا نمایش داده می‌شود.</li>';
-  }
+    var cfgCar = CFG.carousel || {};
+    var slides = cfgCar.slides && cfgCar.slides.length ? cfgCar.slides : [{ image: "", caption: "" }];
+    var interval = typeof cfgCar.interval === "number" && cfgCar.interval > 800 ? cfgCar.interval : 4000;
 
-  /* دکمه بزرگ اینستاگرام در بخش تماس */
-  var contactInstaBtn = $("#contactInstaBtn");
-  if (contactInstaBtn) {
-    contactInstaBtn.addEventListener("click", function () {
-      var url = dmUrl();
-      if (url) window.open(url, "_blank", "noopener");
-      else toast("اینستاگرام هنرمند هنوز متصل نشده است — شناسه را در js/data.js وارد کنید.");
-    });
-  }
+    var idx = 0, timer = 0, inView = true, hovered = false;
 
-  /* سال شمسی برای خط کپی‌رایت */
-  var copyEl = $("#copyright");
-  if (copyEl) {
-    var year = "";
-    try {
-      year = new Intl.DateTimeFormat("fa-IR-u-ca-persian", { year: "numeric" }).format(new Date());
-    } catch (e) { year = ""; }
-    var nm = String(SITE.artistName || "").trim() || PH.artistName;
-    copyEl.textContent = "© " + year + " " + nm + " — تمامی حقوق محفوظ است.";
-  }
-
-  /* ---------- قاب جای‌نمای تصویر ---------- */
-  var ICON_IMAGE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>';
-  function phFrame(label) {
-    return '<span class="ph-frame">' + ICON_IMAGE +
-      '<span class="ph-frame__label">' + esc(label) + "</span></span>";
-  }
-
-  /* ---------- ۵) اسلایدر هدر ---------- */
-  (function initHero() {
-    var wrap = $("#heroSlides");
-    if (!wrap) return;
-
-    var realSlides = heroSlidesData.filter(function (s) {
-      return s && String(s.image || "").trim();
-    });
-    var usePlaceholder = realSlides.length === 0;
-    var slides = usePlaceholder ? [1, 2, 3] : realSlides;
-
-    wrap.innerHTML = slides.map(function (s, i) {
-      var active = i === 0 ? " is-active" : "";
-      var label = "اسلاید " + faNum(i + 1) + " از " + faNum(slides.length);
-      if (usePlaceholder) {
-        return '<div class="hero__slide' + active + '" role="group" aria-roledescription="اسلاید" aria-label="' + label + '">' +
-          '<div class="ph-slide ph-slide--' + (i + 1) + '">' + phFrame("محل نمایش تصویر اثر") + "</div></div>";
+    slides.forEach(function (s, i) {
+      var fig = document.createElement("figure");
+      fig.className = "slide";
+      var img = (s.image || "").trim();
+      var cap = (s.caption || "").trim();
+      if (img) {
+        fig.innerHTML = '<div class="mframe"><div class="mframe-inner is-photo">' +
+          '<img src="' + esc(img) + '" alt="' + esc(cap || "تابلوی گالری") + '" loading="eager">' +
+          '</div></div>';
+      } else {
+        fig.innerHTML = '<div class="mframe"><div class="mframe-inner slide-ph">' + phArt() +
+          '<p class="ph-title">تصویر تابلو</p>' +
+          '<p class="ph-hint">assets/img/hero</p>' +
+          '</div></div>';
       }
-      var title = String(s.title || "").trim();
-      var cap = String(s.caption || "").trim();
-      var capHtml = (title || cap)
-        ? '<div class="hero__slide-cap">' +
-          (title ? "<strong>" + esc(title) + "</strong>" : "") +
-          (cap ? "<span>" + esc(cap) + "</span>" : "") +
-          "</div>"
-        : "";
-      return '<div class="hero__slide' + active + '" role="group" aria-roledescription="اسلاید" aria-label="' + label + '">' +
-        '<img src="' + esc(s.image) + '" alt="' + esc(s.alt || title || "") + '" decoding="async">' + capHtml + "</div>";
-    }).join("");
+      track.appendChild(fig);
 
-    var slideEls = $$(".hero__slide", wrap);
-    var dotsWrap = $("#heroDots");
-    var curEl = $("#heroCurrent");
-    var totEl = $("#heroTotal");
-    var current = 0;
-    var timer = null;
+      var d = document.createElement("button");
+      d.className = "dot";
+      d.type = "button";
+      d.setAttribute("aria-label", "نمایش اسلاید " + faNum(i + 1));
+      d.addEventListener("click", function () { go(i); restart(); });
+      dots.appendChild(d);
+    });
 
-    if (totEl) totEl.textContent = faNum(slideEls.length);
+    var slideEls = $$(".slide", track);
+    var dotEls = $$(".dot", dots);
 
-    if (dotsWrap) {
-      dotsWrap.innerHTML = slideEls.map(function (_, i) {
-        return '<button type="button" class="hero__dot' + (i === 0 ? " is-active" : "") +
-          '" aria-label="رفتن به اسلاید ' + faNum(i + 1) + '" data-i="' + i + '"></button>';
-      }).join("");
-      $$("button", dotsWrap).forEach(function (b) {
-        b.addEventListener("click", function () {
-          go(Number(b.getAttribute("data-i")));
-          play();
-        });
-      });
-    }
-
-    function go(i) {
-      if (!slideEls.length) return;
-      current = ((i % slideEls.length) + slideEls.length) % slideEls.length;
-      slideEls.forEach(function (el, idx) {
-        el.classList.toggle("is-active", idx === current);
-      });
-      if (dotsWrap) {
-        $$("button", dotsWrap).forEach(function (b, idx) {
-          b.classList.toggle("is-active", idx === current);
-        });
+    function render() {
+      slideEls.forEach(function (el, i) { el.classList.toggle("active", i === idx); });
+      dotEls.forEach(function (el, i) { el.classList.toggle("active", i === idx); });
+      if (plaque) {
+        var cap = slides[idx] && (slides[idx].caption || "").trim();
+        plaque.textContent = cap || "قاب خالی — اینجا میزبان تابلوهای شماست";
       }
-      if (curEl) curEl.textContent = faNum(current + 1);
     }
-    function stop() {
-      if (timer) { clearInterval(timer); timer = null; }
-    }
-    /* چرخش خودکار — دقیقاً هر ۴۰۰۰ میلی‌ثانیه */
-    function play() {
-      if (slideEls.length < 2 || timer) return;
-      timer = setInterval(function () { go(current + 1); }, HERO_INTERVAL);
+    function go(i) { idx = (i + slides.length) % slides.length; render(); }
+    function next() { go(idx + 1); }
+    function prev() { go(idx - 1); }
+    function restart() {
+      clearInterval(timer);
+      timer = setInterval(function () {
+        if (inView && !hovered && !document.hidden) next();
+      }, interval);
     }
 
-    var prev = $("#heroPrev");
-    var next = $("#heroNext");
-    if (prev) prev.addEventListener("click", function () { go(current - 1); play(); });
-    if (next) next.addEventListener("click", function () { go(current + 1); play(); });
+    var nBtn = $(".carousel-arrow.next", root);
+    var pBtn = $(".carousel-arrow.prev", root);
+    if (nBtn) nBtn.addEventListener("click", function () { next(); restart(); });
+    if (pBtn) pBtn.addEventListener("click", function () { prev(); restart(); });
 
-    /* توقف موقت روی هاور/فوکوس و در تب غیرفعال */
-    var slider = $("#heroSlider");
-    if (slider) {
-      slider.addEventListener("mouseenter", stop);
-      slider.addEventListener("mouseleave", play);
-      slider.addEventListener("focusin", stop);
-      slider.addEventListener("focusout", play);
-      slider.addEventListener("keydown", function (e) {
-        if (e.key === "ArrowLeft") { go(current + 1); play(); }
-        if (e.key === "ArrowRight") { go(current - 1); play(); }
-      });
+    root.addEventListener("mouseenter", function () { hovered = true; });
+    root.addEventListener("mouseleave", function () { hovered = false; });
+
+    // سوایپ لمسی
+    var sx = 0, sy = 0, down = false;
+    track.addEventListener("pointerdown", function (e) { down = true; sx = e.clientX; sy = e.clientY; });
+    window.addEventListener("pointerup", function (e) {
+      if (!down) return;
+      down = false;
+      var dx = e.clientX - sx, dy = e.clientY - sy;
+      if (Math.abs(dx) > 42 && Math.abs(dx) > Math.abs(dy)) {
+        if (dx < 0) next(); else prev();
+        restart();
+      }
+    });
+
+    if ("IntersectionObserver" in window) {
+      new IntersectionObserver(function (en) {
+        inView = en[0].isIntersecting;
+      }, { threshold: 0.15 }).observe(root);
     }
     document.addEventListener("visibilitychange", function () {
-      if (document.hidden) stop(); else play();
+      if (document.hidden) clearInterval(timer);
+      else restart();
     });
 
-    /* کشیدن با انگشت — در RTL کشیدن به سمت راست یعنی اسلاید بعدی */
-    if (slider && "PointerEvent" in window) {
-      var startX = 0, startY = 0, dragging = false;
-      slider.addEventListener("pointerdown", function (e) {
-        startX = e.clientX; startY = e.clientY; dragging = true;
-      });
-      window.addEventListener("pointerup", function (e) {
-        if (!dragging) return;
-        dragging = false;
-        var dx = e.clientX - startX;
-        var dy = e.clientY - startY;
-        if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy)) {
-          if (dx > 0) go(current + 1); else go(current - 1);
-          play();
-        }
-      });
-    }
+    render();
+    restart();
+  }
 
-    play();
-  })();
-
-  /* ---------- ۶) کارت‌های «سبک‌های نقاشی» در صفحه اصلی ---------- */
-  (function renderStyles() {
+  /* ----------------------------------------------------------------
+     ساخت کارت‌های سبک‌ها از config
+     ---------------------------------------------------------------- */
+  function renderStyles() {
     var grid = $("#stylesGrid");
     if (!grid) return;
-
-    var cards = styles.filter(function (s) { return s; });
-    var html = [];
-
-    if (!cards.length) {
-      /* حالت اولیه: هیچ سبکی ثبت نشده — چند کارت جای‌نمای خالی و زیبا */
-      for (var i = 0; i < PH.emptyCardCount; i++) {
-        html.push(
-          '<article class="style-card style-card--empty">' +
-          '<a class="style-card__media" href="style.html" aria-label="نمونه‌ی قالب صفحه‌ی سبک">' +
-          phFrame("محل تصویر اثر") + "</a>" +
-          '<div class="style-card__body">' +
-          '<h3 class="style-card__title is-placeholder">نام سبک</h3>' +
-          '<p class="style-card__desc is-placeholder">توضیح کوتاه این سبک پس از افزودن آن در فایل js/data.js اینجا نمایش داده می‌شود.</p>' +
-          '<a class="btn btn--outline btn--sm" href="style.html">مشاهده سبک</a>' +
-          "</div></article>"
-        );
-      }
-    } else {
-      cards.forEach(function (s, i) {
-        var slug = String(s.slug || "").trim();
-        var title = String(s.title || "").trim();
-        var href = "style.html?slug=" + encodeURIComponent(slug);
-        var media = String(s.image || "").trim()
-          ? '<img src="' + esc(s.image) + '" alt="' + esc(s.alt || title) + '" loading="lazy" decoding="async">'
-          : phFrame("محل تصویر اثر");
-        html.push(
-          '<article class="style-card" data-reveal style="transition-delay:' + (i % 3) * 80 + 'ms">' +
-          '<a class="style-card__media" href="' + esc(href) + '" aria-label="مشاهده سبک ' + esc(title || "سبک") + '">' + media + "</a>" +
-          '<div class="style-card__body">' +
-          '<h3 class="style-card__title' + (title ? "" : " is-placeholder") + '">' + esc(title || "نام سبک") + "</h3>" +
-          '<p class="style-card__desc' + (s.description ? "" : " is-placeholder") + '">' +
-          esc(s.description || "توضیح کوتاه این سبک پس از افزودن آن در فایل js/data.js اینجا نمایش داده می‌شود.") + "</p>" +
-          '<a class="btn btn--outline btn--sm" href="' + esc(href) + '">مشاهده سبک</a>' +
-          "</div></article>"
-        );
-      });
+    var styles = CFG.styles || [];
+    if (!styles.length) {
+      grid.innerHTML = '<p class="empty-note panel">هنوز سبکی ثبت نشده است؛ فایل js/config.js را باز کنید و در بخش styles سبک‌ها را اضافه کنید.</p>';
+      return;
     }
+    grid.innerHTML = styles.map(function (s, i) {
+      var name = (s.name || "").trim();
+      var img = (s.image || "").trim();
+      var desc = (s.description || "").trim();
+      var href = "style.html?style=" + encodeURIComponent(s.slug);
+      var media = img
+        ? '<img src="' + esc(img) + '" alt="' + esc(name || "نمونهٔ سبک نقاشی") + '" loading="lazy">'
+        : '<div class="slide-ph">' + phArt() +
+            '<p class="ph-title">تصویر نمونهٔ سبک</p>' +
+            '<p class="ph-hint">assets/img/styles</p>' +
+          '</div>';
+      return '<article class="style-card panel reveal" style="transition-delay:' + (i % 3) * 90 + 'ms">' +
+        '<a class="style-media mframe" href="' + href + '">' +
+          '<div class="mframe-inner">' + media + '</div>' +
+        '</a>' +
+        '<div class="style-body">' +
+          '<h3 class="style-name' + (name ? "" : " is-ph") + '">' + esc(name || "نام سبک") + '</h3>' +
+          (desc ? '<p class="style-desc">' + esc(desc) + '</p>' : '') +
+          '<div class="style-actions">' +
+            '<a class="btn btn-ghost btn-sm" href="' + href + '">مشاهدهٔ سبک</a>' +
+            '<button class="btn btn-gold btn-sm" type="button" data-order-style="' + esc(s.slug) + '">سفارش این سبک</button>' +
+          '</div>' +
+        '</div>' +
+      '</article>';
+    }).join("");
+  }
 
-    grid.innerHTML = html.join("");
-    watchReveal(grid);
-  })();
+  /* ----------------------------------------------------------------
+     انیمیشن ظهور هنگام اسکرول
+     ---------------------------------------------------------------- */
+  function initReveal() {
+    var els = $$(".reveal");
+    if (!els.length) return;
+    if (!("IntersectionObserver" in window)) {
+      els.forEach(function (e) { e.classList.add("in"); });
+      return;
+    }
+    var ob = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) {
+        if (en.isIntersecting) {
+          en.target.classList.add("in");
+          ob.unobserve(en.target);
+        }
+      });
+    }, { threshold: 0.12, rootMargin: "0px 0px -40px 0px" });
+    els.forEach(function (e) { ob.observe(e); });
+  }
 
-  /* ---------- ۷) صفحه اختصاصی سبک (style.html?slug=...) ---------- */
-  (function initStylePage() {
-    if (page !== "style") return;
+  /* ----------------------------------------------------------------
+     صفحهٔ اختصاصی سبک (style.html?style=slug)
+     ---------------------------------------------------------------- */
+  function initStylePage() {
+    if (document.body.getAttribute("data-page") !== "style") return;
 
     var params = new URLSearchParams(location.search);
-    var slug = String(params.get("slug") || "").trim();
-    var style = null;
-    for (var i = 0; i < styles.length; i++) {
-      if (styles[i] && String(styles[i].slug || "").trim() === slug) { style = styles[i]; break; }
+    var slug = params.get("style") || "";
+    var st = findStyle(slug);
+
+    var content = $("#styleContent");
+    var missing = $("#styleMissing");
+    if (!st) {
+      if (content) content.hidden = true;
+      if (missing) missing.hidden = false;
+      document.title = "سبک پیدا نشد | گالری نقاشی";
+      return;
     }
 
-    var title = style ? String(style.title || "").trim() : "";
-    var desc = style ? String(style.description || "").trim() : "";
+    var name = (st.name || "").trim();
+    var img = (st.image || "").trim();
+    var desc = (st.description || "").trim();
 
-    if (title) document.title = title + " | گالری نقاشی";
+    document.title = (name ? name + " | " : "") + "گالری نقاشی";
+    var md = document.querySelector('meta[name="description"]');
+    if (md && desc) md.setAttribute("content", desc.slice(0, 150));
 
-    var crumb = $("#crumbName");
-    if (crumb) crumb.textContent = title || PH.styleTitle;
-
-    var h1 = $("#styleTitle");
-    if (h1) {
-      h1.textContent = title || PH.styleTitle;
-      h1.classList.toggle("is-placeholder", !title);
+    // نام
+    var titleEl = $("#styleTitle");
+    if (titleEl) {
+      titleEl.textContent = name || "نام سبک";
+      titleEl.classList.toggle("is-ph", !name);
     }
+    var crumbEl = $("#crumbName");
+    if (crumbEl) crumbEl.textContent = name || "نام سبک";
 
+    // تصویر اصلی
     var media = $("#styleMedia");
     if (media) {
-      media.innerHTML = (style && String(style.image || "").trim())
-        ? '<img src="' + esc(style.image) + '" alt="' + esc(style.alt || title) + '">'
-        : phFrame("تصویر شاخص سبک");
+      media.innerHTML = img
+        ? '<div class="mframe"><div class="mframe-inner is-photo"><img src="' + esc(img) + '" alt="' + esc(name || "نمونهٔ سبک") + '"></div></div>'
+        : '<div class="mframe"><div class="mframe-inner slide-ph">' + phArt() +
+            '<p class="ph-title">تصویر نمونهٔ سبک</p>' +
+            '<p class="ph-hint">assets/img/styles</p>' +
+          '</div></div>';
     }
 
-    var descBox = $("#styleDesc");
-    if (descBox) {
-      descBox.innerHTML = desc
-        ? "<p>" + esc(desc) + "</p>"
-        : '<div class="ph-lines" aria-label="محل توضیحات سبک"><span></span><span></span><span></span><span></span></div>';
+    // توضیحات
+    var descEl = $("#styleDesc");
+    if (descEl) {
+      if (desc) {
+        descEl.innerHTML = desc.split(/\n+/).map(function (p) {
+          return "<p>" + esc(p) + "</p>";
+        }).join("");
+        descEl.classList.remove("ph-note");
+      } else {
+        descEl.innerHTML = "<p>توضیح کامل این سبک به‌زودی اینجا نوشته می‌شود؛ برای افزودن، فیلد description را در فایل js/config.js تکمیل کنید.</p>";
+        descEl.classList.add("ph-note");
+      }
     }
 
-    /* نام سبک برای دکمه‌های سفارش همین صفحه */
-    $$("[data-order]").forEach(function (b) {
-      b.setAttribute("data-style-name", title);
-    });
+    // دکمهٔ سفارش
+    var orderBtn = $("#orderBtn");
+    if (orderBtn) orderBtn.setAttribute("data-order-style", st.slug);
 
-    /* گالری نمونه‌های بیشتر */
-    var ggrid = $("#styleGallery");
-    if (ggrid) {
-      var shots = (style && Array.isArray(style.gallery)
-        ? style.gallery : []).filter(function (g) {
-          return String(g || "").trim();
-        });
-      var items = shots.length ? shots : [null, null, null];
-      ggrid.innerHTML = items.slice(0, 6).map(function (g, i) {
-        var delay = (i % 3) * 80;
-        if (g) {
-          return '<figure class="gitem" data-reveal style="transition-delay:' + delay + 'ms">' +
-            '<img src="' + esc(g) + '" alt="' + esc((title || "سبک") + " — نمونه " + faNum(i + 1)) + '" loading="lazy"></figure>';
-        }
-        return '<figure class="gitem" data-reveal style="transition-delay:' + delay + 'ms">' + phFrame("نمونه اثر") + "</figure>";
+    // نمونه‌های بیشتر
+    var ex = $("#examplesGrid");
+    if (ex) {
+      var items = (st.examples || []).filter(function (p) { return (p || "").trim(); });
+      if (!items.length) {
+        items = ["", "", ""];
+      }
+      ex.innerHTML = items.map(function (p) {
+        var frame = '<div class="mframe"><div class="mframe-inner">';
+        frame += p
+          ? '<img src="' + esc(p) + '" alt="نمونهٔ بیشتر سبک ' + esc(name || "") + '" loading="lazy">'
+          : '<div class="slide-ph">' + phArt() + '<p class="ph-title">نمونهٔ دیگر</p><p class="ph-hint">assets/img/styles</p></div>';
+        frame += '</div></div>';
+        return '<figure class="example-item">' + frame + '</figure>';
       }).join("");
     }
 
-    watchReveal(document);
-  })();
+    // سبک‌های دیگر
+    var chips = $("#otherStyles");
+    if (chips) {
+      var others = (CFG.styles || []).filter(function (s) { return s.slug !== st.slug; });
+      chips.innerHTML = others.map(function (s) {
+        var n = (s.name || "").trim() || "نام سبک";
+        return '<a class="chip' + ((s.name || "").trim() ? "" : " is-ph") +
+          '" href="style.html?style=' + encodeURIComponent(s.slug) + '">' + esc(n) + '</a>';
+      }).join("");
+    }
+  }
 
-  /* راه‌اندازی نهایی انیمیشن‌ها برای بخش‌های ثابت صفحه */
-  watchReveal(document);
+  /* ----------------------------------------------------------------
+     شروع
+     ---------------------------------------------------------------- */
+  fillArtistInfo();
+  initHeader();
+  initActiveNav();
+  renderStyles();
+  initCarousel();
+  initReveal();
+  initStylePage();
 })();
