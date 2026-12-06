@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>گالری نقاشی | سفارش نقاشی پرتره با سبک دلخواه شما</title>
+  <meta name="description" content="گالری هنری سفارش نقاشی پرتره: سبک دلخواه خود را انتخاب کنید، عکس چهره‌تان را در دایرکت اینستاگرام بفرستید و نقاشی اختصاصی دریافت کنید.">
+  <meta name="robots" content="index, follow">
+  <meta name="theme-color" content="#FAF7F1">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="fa_IR">
+  <meta property="og:site_name" content="گالری نقاشی">
+  <meta property="og:title" content="گالری نقاشی | سفارش نقاشی پرتره با سبک دلخواه">
+  <meta property="og:description" content="انتخاب سبک، ارسال عکس چهره در دایرکت اینستاگرام و دریافت نقاشی اختصاصی.">
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+  <link rel="preload" href="fonts/Vazirmatn-Regular.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body data-page="home">
+
+  <a class="skip-link" href="#main">پرش به محتوای اصلی</a>
+
+  <!-- ================= هدر سایت ================= -->
+  <header class="site-header" id="siteHeader">
+    <div class="container header__inner">
+      <a href="index.html" class="brand" aria-label="صفحه اصلی گالری">
+        <span class="brand__mark" aria-hidden="true"></span>
+        <span class="brand__name" data-bind="artistName" data-placeholder="نام هنرمند">نام هنرمند</span>
+      </a>
+
+      <nav class="nav" id="siteNav" aria-label="منوی اصلی">
+        <ul class="nav__list">
+          <li><a class="nav__link is-active" href="index.html"><span class="nav__num">۰۱</span>خانه</a></li>
+          <li><a class="nav__link" href="#styles"><span class="nav__num">۰۲</span>سبک‌های نقاشی</a></li>
+          <li><a class="nav__link" href="#about"><span class="nav__num">۰۳</span>درباره هنرمند</a></li>
+          <li><a class="nav__link" href="#contact"><span class="nav__num">۰۴</span>تماس با ما</a></li>
+        </ul>
+        <a class="btn btn--dark btn--sm nav__cta" href="#styles">سفارش نقاشی</a>
+      </nav>
+
+      <button class="hamburger" id="navToggle" type="button" aria-expanded="false" aria-controls="siteNav" aria-label="باز و بسته کردن منو">
+        <span></span><span></span>
+      </button>
+    </div>
+  </header>
+
+  <main id="main">
+
+    <!-- ================= هدر اصلی (اسلایدر) ================= -->
+    <section class="hero" id="home">
+      <div class="hero__slider" id="heroSlider" role="region" aria-roledescription="اسلایدر" aria-label="نمونه آثار گالری" tabindex="0">
+        <div class="hero__slides" id="heroSlides">
+          <!-- اسلایدها به‌صورت خودکار از js/data.js ساخته می‌شوند -->
+        </div>
+        <button class="hero__arrow hero__arrow--prev" id="heroPrev" type="button" aria-label="اسلاید قبلی">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
+        </button>
+        <button class="hero__arrow hero__arrow--next" id="heroNext" type="button" aria-label="اسلاید بعدی">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>
+        </button>
+        <div class="hero__meta">
+          <div class="hero__dots" id="heroDots" aria-label="انتخاب اسلاید"></div>
+          <p class="hero__counter"><span id="heroCurrent">۱</span><span class="hero__counter-sep">/</span><span id="heroTotal">۱</span></p>
+        </div>
+      </div>
+
+      <div class="container hero__content-wrap">
+        <div class="hero__content" data-reveal>
+          <p class="overline">گالری نقاشی سفارشی</p>
+          <h1 class="hero__title">نقاشیِ اختصاصی از عکس چهرهٔ شما</h1>
+          <p class="hero__lead">سبک دلخواه‌تان را انتخاب کنید، عکس چهره را در دایرکت اینستاگرام بفرستید و اثر هنری اختصاصی خود را دریافت کنید.</p>
+          <div class="hero__actions">
+            <a href="#styles" class="btn btn--dark">مشاهده سبک‌ها</a>
+            <a href="#process" class="btn btn--outline">مراحل سفارش</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= سبک‌های نقاشی ================= -->
+    <section class="section" id="styles">
+      <div class="container">
+        <header class="section__head" data-reveal>
+          <p class="overline">گالری</p>
+          <h2 class="section__title">سبک‌های نقاشی</h2>
+          <p class="section__lead">یکی از سبک‌ها را انتخاب کنید تا جزئیات آن را ببینید و سفارش خود را ثبت کنید.</p>
+        </header>
+        <div class="styles-grid" id="stylesGrid">
+          <!-- کارت‌های سبک به‌صورت خودکار از js/data.js ساخته می‌شوند -->
+        </div>
+        <noscript><p class="noscript-note">برای نمایش سبک‌های نقاشی، جاوااسکریپت مرورگر را فعال کنید.</p></noscript>
+      </div>
+    </section>
+
+    <!-- ================= مراحل سفارش ================= -->
+    <section class="section section--alt" id="process">
+      <div class="container">
+        <header class="section__head" data-reveal>
+          <p class="overline">راهنمای سفارش</p>
+          <h2 class="section__title">مراحل سفارش نقاشی</h2>
+          <p class="section__lead">ثبت سفارش فقط در سه قدم ساده انجام می‌شود.</p>
+        </header>
+
+        <ol class="steps">
+          <li class="step" data-reveal>
+            <span class="step__num" aria-hidden="true">۰۱</span>
+            <span class="step__icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+            </span>
+            <h3 class="step__title">انتخاب سبک نقاشی</h3>
+            <p class="step__desc">از بخش «سبک‌های نقاشی»، سبک مورد علاقه‌تان را انتخاب کنید و صفحه آن را با دقت ببینید.</p>
+          </li>
+          <li class="step" data-reveal>
+            <span class="step__num" aria-hidden="true">۰۲</span>
+            <span class="step__icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+            </span>
+            <h3 class="step__title">ارسال عکس چهره در دایرکت</h3>
+            <p class="step__desc">روی «سفارش این سبک» بزنید، پیام آماده را کپی کنید و در دایرکت اینستاگرام به‌همراه عکس چهره‌تان بفرستید.</p>
+          </li>
+          <li class="step" data-reveal>
+            <span class="step__num" aria-hidden="true">۰۳</span>
+            <span class="step__icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="7"/><polyline points="8.21 13.89 7 23 12 20 17 23 15.79 13.88"/></svg>
+            </span>
+            <h3 class="step__title">دریافت نقاشی اختصاصی</h3>
+            <p class="step__desc">هنرمند اثر شما را با سبک انتخابی خلق می‌کند و نقاشی اختصاصی‌تان را تحویل می‌دهد.</p>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- ================= درباره هنرمند ================= -->
+    <section class="section" id="about">
+      <div class="container about">
+        <figure class="about__media" data-reveal>
+          <span class="ph-frame ph-frame--tall">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+            <span class="ph-frame__label">عکس هنرمند</span>
+          </span>
+        </figure>
+        <div class="about__body" data-reveal>
+          <p class="overline">درباره هنرمند</p>
+          <h2 class="about__name" data-bind="artistName" data-placeholder="نام هنرمند">نام هنرمند</h2>
+          <div id="aboutBio">
+            <div class="ph-lines" aria-label="متن معرفی هنرمند — پس از تکمیل اطلاعات در فایل js/data.js نمایش داده می‌شود">
+              <span></span><span></span><span></span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= تماس با ما ================= -->
+    <section class="section section--alt" id="contact">
+      <div class="container contact" data-reveal>
+        <p class="overline">تماس با ما</p>
+        <h2 class="section__title">سفارش و مشاوره در دایرکت اینستاگرام</h2>
+        <p class="section__lead">برای ثبت سفارش یا هر پرسشی، در اینستاگرام پیام بدهید؛ در سریع‌ترین زمان پاسخ می‌گیرید.</p>
+        <div class="contact__actions">
+          <button class="btn btn--dark" type="button" id="contactInstaBtn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/></svg>
+            ارسال پیام در اینستاگرام
+          </button>
+          <a class="btn btn--outline" href="#styles">انتخاب سبک</a>
+        </div>
+        <ul class="contact__list" id="contactList">
+          <!-- اطلاعات تماس به‌صورت خودکار از js/data.js ساخته می‌شود -->
+        </ul>
+      </div>
+    </section>
+  </main>
+
+  <!-- ================= فوتر ================= -->
+  <footer class="footer">
+    <div class="container footer__inner">
+      <div class="footer__brand">
+        <a href="index.html" class="brand brand--footer">
+          <span class="brand__mark" aria-hidden="true"></span>
+          <span class="brand__name" data-bind="artistName" data-placeholder="نام هنرمند">نام هنرمند</span>
+        </a>
+        <p class="footer__tag" id="footerTag">گالری نقاشی سفارشی</p>
+      </div>
+
+      <nav class="footer__nav" aria-label="منوی فوتر">
+        <h3 class="footer__title">دسترسی سریع</h3>
+        <ul class="footer__list">
+          <li><a href="index.html">خانه</a></li>
+          <li><a href="index.html#styles">سبک‌های نقاشی</a></li>
+          <li><a href="index.html#about">درباره هنرمند</a></li>
+          <li><a href="index.html#contact">تماس با ما</a></li>
+        </ul>
+      </nav>
+
+      <div class="footer__contact">
+        <h3 class="footer__title">تماس</h3>
+        <ul class="footer__list">
+          <li><a href="#" id="footerInsta">اینستاگرام</a></li>
+          <li id="footerEmailRow" hidden><span>ایمیل: <span id="footerEmail" dir="ltr"></span></span></li>
+        </ul>
+      </div>
+    </div>
+    <div class="footer__bar">
+      <div class="container footer__bar-inner">
+        <p id="copyright">© تمامی حقوق محفوظ است.</p>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ================= مودال سفارش ================= -->
+  <dialog class="order-modal" id="orderModal" aria-labelledby="orderModalTitle">
+    <div class="order-modal__inner">
+      <div class="order-modal__head">
+        <h2 class="order-modal__title" id="orderModalTitle">ثبت سفارش نقاشی</h2>
+        <button class="icon-btn" id="orderClose" type="button" aria-label="بستن">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <p class="order-modal__style">سبک انتخاب‌شده: <strong id="orderStyleName">—</strong></p>
+      <div class="order-modal__msg" id="orderMessageText"></div>
+      <div class="order-modal__actions">
+        <button class="btn btn--dark" type="button" id="orderCopy">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          کپی متن پیام
+        </button>
+        <a class="btn btn--gold" id="orderGo" href="#" target="_blank" rel="noopener">
+          ادامه به دایرکت اینستاگرام
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+        </a>
+      </div>
+      <p class="order-modal__hint">۱) متن پیام را کپی کنید — ۲) در دایرکت اینستاگرام بفرستید — ۳) عکس چهره‌تان را پیوست کنید.</p>
+    </div>
+  </dialog>
+
+  <!-- توست پیام کوتاه -->
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="js/data.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
